@@ -48,12 +48,14 @@ async function getServicesByIds(ids) {
 async function prepareQuote({ cruiseId, cabinId, passengers, services, promoCode }) {
   const cruise = await one(
     `SELECT id, ship_id, route_id, status, price_multiplier,
-            port_fee_per_person, service_fee
+            port_fee_per_person, service_fee,
+            departure_date >= current_date AS is_future
        FROM cruises WHERE id = $1`,
     [cruiseId]
   );
   if (!cruise) throw notFound('Круиз не найден');
   if (cruise.status !== 'scheduled') throw badRequest('Круиз недоступен для бронирования');
+  if (!cruise.is_future) throw badRequest('Круиз уже завершён');
 
   const cabin = await one(
     `SELECT c.id, c.deck_id, c.number, c.category, c.capacity, c.has_balcony,
