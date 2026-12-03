@@ -1,0 +1,9 @@
+# Локальная разработка: публикует PostgreSQL на localhost:5434,
+# чтобы к нему можно было подключаться с хоста (миграции, psql, IDE).
+#
+#   docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d db
+#
+services:
+  db:
+    ports:
+      - "5434:5432"

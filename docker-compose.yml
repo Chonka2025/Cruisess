@@ -1,0 +1,71 @@
+name: river-cruises
+
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${DB_NAME:-river_cruises}
+      POSTGRES_USER: ${DB_USER:-river_user}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-river_password}
+      POSTGRES_INITDB_ARGS: "--encoding=UTF8 --locale=C"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-river_user} -d ${DB_NAME:-river_cruises}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    networks: [river]
+
+  server:
+    build:
+      context: ./server
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      DB_HOST: db
+      DB_PORT: 5432
+      DB_NAME: ${DB_NAME:-river_cruises}
+      DB_USER: ${DB_USER:-river_user}
+      DB_PASSWORD: ${DB_PASSWORD:-river_password}
+      JWT_SECRET: ${JWT_SECRET:-demo-secret-change-me-please-32-chars}
+      CLIENT_URL: ${CLIENT_URL:-http://localhost:8080}
+      PUBLIC_URL: ${PUBLIC_URL:-http://localhost:8080}
+      TRUST_PROXY: "true"
+      SEED_DEMO: ${SEED_DEMO:-true}
+    command: ["sh", "-c", "node src/db/migrate.js && node src/server.js"]
+    volumes:
+      - uploads:/app/uploads
+      - mail:/app/var/mail
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:3000/api/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+    networks: [river]
+
+  web:
+    build:
+      context: ./client
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8080:80"
+    depends_on:
+      server:
+        condition: service_healthy
+    networks: [river]
+
+volumes:
+  pgdata:
+  uploads:
+  mail:
+
+networks:
+  river:
+    driver: bridge
