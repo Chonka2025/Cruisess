@@ -2,7 +2,6 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { UserPlus } from 'lucide-react';
 import { useAuth } from '../context/AuthContext.jsx';
 import AuthShell from '../components/AuthShell.jsx';
 
@@ -55,23 +54,24 @@ export default function RegisterPage() {
 
   return (
     <AuthShell
-      title="Регистрация пассажира"
-      subtitle="Создайте учётную запись, чтобы оформлять брони и получать ваучеры."
+      kicker="Первое путешествие"
+      title="Создать аккаунт"
+      subtitle="Аккаунт нужен для бронирования. В нём сохранятся поездки, электронные ваучеры и документы."
       footer={
         <>
-          Уже зарегистрированы? <Link to="/login">Войти</Link>
+          Уже путешествовали с нами? <Link to="/login">Войти в аккаунт</Link>
         </>
       }
     >
       <form className="form-stack" onSubmit={handleSubmit(onSubmit)}>
         <label className="field">
-          <span>ФИО</span>
-          <input autoComplete="name" placeholder="Иванов Иван Иванович" {...register('fullName')} />
+          <span>Фамилия, имя, отчество *</span>
+          <input autoComplete="name" placeholder="Смирнова Анна Сергеевна" {...register('fullName')} />
           {errors.fullName && <small className="field-error">{errors.fullName.message}</small>}
         </label>
 
         <label className="field">
-          <span>E-mail</span>
+          <span>Электронная почта *</span>
           <input type="email" autoComplete="email" placeholder="you@example.com" {...register('email')} />
           {errors.email && <small className="field-error">{errors.email.message}</small>}
         </label>
@@ -84,26 +84,27 @@ export default function RegisterPage() {
 
         <div className="field-row">
           <label className="field">
-            <span>Пароль</span>
+            <span>Пароль *</span>
             <input type="password" autoComplete="new-password" {...register('password')} />
             {errors.password && <small className="field-error">{errors.password.message}</small>}
           </label>
           <label className="field">
-            <span>Повторите пароль</span>
+            <span>Повторите пароль *</span>
             <input type="password" autoComplete="new-password" {...register('confirm')} />
             {errors.confirm && <small className="field-error">{errors.confirm.message}</small>}
           </label>
         </div>
 
         <p className="form-hint">
-          Регистрируясь, вы соглашаетесь с политикой обработки персональных данных
-          в соответствии с 152-ФЗ.
+          Минимум 8 символов, хотя бы одна буква и одна цифра. Регистрируясь, вы соглашаетесь
+          с политикой обработки персональных данных в соответствии с 152-ФЗ.
         </p>
 
         {errors.root && <p className="form-error">{errors.root.message}</p>}
 
-        <button type="submit" className="button button-primary button-block" disabled={isSubmitting}>
-          <UserPlus size={18} /> {isSubmitting ? 'Создаём…' : 'Создать учётную запись'}
+        <button type="submit" className="btn btn-primary btn-block" disabled={isSubmitting}>
+          {isSubmitting ? 'Создаём…' : 'Создать аккаунт'}
+          <span className="arrow">→</span>
         </button>
       </form>
     </AuthShell>

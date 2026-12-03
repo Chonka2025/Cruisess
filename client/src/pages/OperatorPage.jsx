@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   BarChart3,
@@ -9,6 +10,7 @@ import {
   Edit3,
   ImagePlus,
   ListOrdered,
+  LogOut,
   MapPinned,
   PackagePlus,
   Plus,
@@ -22,24 +24,36 @@ import {
   X
 } from 'lucide-react';
 import { api, uploadImage } from '../api/client.js';
+import { useAuth } from '../context/AuthContext.jsx';
 import { ErrorBox, Loading, StatusBadge } from '../components/Ui.jsx';
 import {
   categoryLabel,
   cruiseStatus,
   formatDate,
   formatDateTime,
-  formatMoney
+  formatMoney,
+  initials
 } from '../utils/format.js';
 
 const TABS = [
-  { id: 'dashboard', label: 'Обзор', icon: <BarChart3 size={17} /> },
+  { id: 'dashboard', label: 'Дашборд', icon: <BarChart3 size={17} /> },
   { id: 'orders', label: 'Заказы', icon: <ListOrdered size={17} /> },
-  { id: 'cruises', label: 'Круизы', icon: <Ship size={17} /> },
-  { id: 'ships', label: 'Флот и каюты', icon: <BedDouble size={17} /> },
-  { id: 'routes', label: 'Маршруты', icon: <RouteIcon size={17} /> },
-  { id: 'services', label: 'Услуги', icon: <PackagePlus size={17} /> },
+  { id: 'cruises', label: 'Рейсы и расписание', icon: <Ticket size={17} /> },
+  { id: 'ships', label: 'Теплоходы и каюты', icon: <Ship size={17} /> },
+  { id: 'routes', label: 'Маршруты и стоянки', icon: <RouteIcon size={17} /> },
+  { id: 'services', label: 'Услуги и цены', icon: <PackagePlus size={17} /> },
   { id: 'promos', label: 'Промокоды', icon: <Tag size={17} /> }
 ];
+
+const TAB_LEAD = {
+  dashboard: 'Загрузка, продажи и последние бронирования.',
+  orders: 'Бронирования, пассажиры и состав стоимости.',
+  cruises: 'Даты, загрузка и доступность круизов в продаже.',
+  ships: 'Флот, характеристики и структура палуб.',
+  routes: 'Маршруты, стоянки и порты.',
+  services: 'Необязательные услуги и отдельные сборы.',
+  promos: 'Промокоды и скидки для пассажиров.'
+};
 
 const ORDER_STATUS_LABELS = {
   pending: 'Ожидает оплаты',
@@ -152,11 +166,11 @@ function OrdersTable({ items, compact = false, onChangeStatus }) {
               <td>#{order.id}</td>
               <td>
                 <strong>{order.user.fullName}</strong>
-                <small className="muted block">{order.user.email}</small>
+                <small className="muted table-sub">{order.user.email}</small>
               </td>
               <td>
                 <strong>{order.cruise.routeName}</strong>
-                <small className="muted block">
+                <small className="muted table-sub">
                   {order.cruise.shipName} · {formatDate(order.cruise.departureDate)}
                 </small>
               </td>
@@ -443,7 +457,7 @@ function CruisesTab() {
                 <tr key={cruise.id}>
                   <td>
                     <strong>{formatDate(cruise.departureDate)}</strong>
-                    <small className="muted block">— {formatDate(cruise.returnDate)}</small>
+                    <small className="muted table-sub">— {formatDate(cruise.returnDate)}</small>
                   </td>
                   <td>{cruise.ship.name}</td>
                   <td>{cruise.route.name}</td>
@@ -456,7 +470,7 @@ function CruisesTab() {
                   <td><span className={`status status-${cruise.status === 'scheduled' ? 'success' : 'muted'}`}>{cruiseStatus(cruise.status)}</span></td>
                   <td>
                     <div className="table-actions">
-                      <button type="button" className="icon-button" title="Изменить" onClick={() => { setEditing(cruise); setFormOpen(true); }}>
+                      <button type="button" className="icon-button" title="�?зменить" onClick={() => { setEditing(cruise); setFormOpen(true); }}>
                         <Edit3 size={16} />
                       </button>
                       <button
@@ -1031,7 +1045,7 @@ function ServiceForm({ initial, onClose, onSaved }) {
           <select value={values.category} onChange={update('category')}>
             {Object.entries({
               excursion: 'Экскурсии', meal: 'Питание', transfer: 'Трансфер',
-              entertainment: 'Развлечения', spa: 'Спа', internet: 'Интернет',
+              entertainment: 'Развлечения', spa: 'Спа', internet: '�?нтернет',
               laundry: 'Прачечная', insurance: 'Страхование', other: 'Прочее'
             }).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
           </select>
@@ -1107,7 +1121,7 @@ function ServicesTab() {
             <tbody>
               {services.data.items.map((service) => (
                 <tr key={service.id}>
-                  <td><strong>{service.name}</strong><small className="muted block">{service.description}</small></td>
+                  <td><strong>{service.name}</strong><small className="muted table-sub">{service.description}</small></td>
                   <td>{categoryLabel(service.category)}</td>
                   <td>{formatMoney(service.price)}</td>
                   <td>{service.chargeType === 'per_person' ? 'за человека' : 'за заказ'}</td>
@@ -1241,7 +1255,7 @@ function PromosTab() {
         <div className="table-wrap">
           <table className="data-table">
             <thead>
-              <tr><th>Код</th><th>Скидка</th><th>Период</th><th>Использовано</th><th>Статус</th><th /></tr>
+              <tr><th>Код</th><th>Скидка</th><th>Период</th><th>�?спользовано</th><th>Статус</th><th /></tr>
             </thead>
             <tbody>
               {promos.data.items.map((promo) => (
@@ -1270,6 +1284,9 @@ function PromosTab() {
 export default function OperatorPage() {
   const [tab, setTab] = useState('dashboard');
   const queryClient = useQueryClient();
+  const { user, logout } = useAuth();
+
+  const active = TABS.find((item) => item.id === tab) || TABS[0];
 
   const content = {
     dashboard: <DashboardTab />,
@@ -1281,25 +1298,21 @@ export default function OperatorPage() {
     promos: <PromosTab />
   }[tab];
 
-  return (
-    <div className="page operator-page">
-      <div className="container">
-        <div className="page-head">
-          <div>
-            <span className="eyebrow"><Ticket size={16} /> Панель оператора</span>
-            <h1>Управление круизами</h1>
-            <p className="muted">Расписание, флот, маршруты, услуги, промокоды и заказы.</p>
-          </div>
-          <button
-            type="button"
-            className="button button-secondary"
-            onClick={() => queryClient.invalidateQueries({ queryKey: ['operator'] })}
-          >
-            <RefreshCw size={16} /> Обновить
-          </button>
-        </div>
+  const today = new Intl.DateTimeFormat('ru-RU', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric'
+  }).format(new Date());
 
-        <div className="operator-tabs">
+  return (
+    <div className="op-shell">
+      <aside className="op-side">
+        <Link to="/" className="op-brand" aria-label="Тихий ход — на сайт">
+          <span className="op-brand-name">Тихий ход</span>
+          <span className="op-brand-sub">Кабинет оператора</span>
+        </Link>
+
+        <nav className="op-nav" aria-label="Разделы кабинета">
           {TABS.map((item) => (
             <button
               key={item.id}
@@ -1310,9 +1323,51 @@ export default function OperatorPage() {
               {item.icon} {item.label}
             </button>
           ))}
+        </nav>
+
+        <div className="op-season">
+          <span className="kicker">Текущий сезон</span>
+          <strong>Навигация 2027</strong>
+          <span>Волга и Ока</span>
+          <Link to="/">
+            Открыть сайт <span aria-hidden="true">↗</span>
+          </Link>
         </div>
 
+        <div className="op-user">
+          <span className="op-avatar">{initials(user?.fullName || 'Оператор')}</span>
+          <div>
+            <strong>{user?.fullName || 'Оператор'}</strong>
+            <span>Оператор</span>
+            <button type="button" onClick={logout}>
+              <LogOut size={13} /> Выйти
+            </button>
+          </div>
+        </div>
+      </aside>
+
+      <div className="op-main">
+        <header className="op-top">
+          <div>
+            <span className="eyebrow">Кабинет оператора · {active.label}</span>
+            <h1>{active.label}</h1>
+            <p className="muted">{TAB_LEAD[tab]}</p>
+          </div>
+          <div className="op-top-actions">
+            <span className="op-clock">{today} · МСК</span>
+            <button
+              type="button"
+              className="btn btn-outline btn-sm"
+              onClick={() => queryClient.invalidateQueries({ queryKey: ['operator'] })}
+            >
+              <RefreshCw size={15} /> Обновить
+            </button>
+          </div>
+        </header>
+
         {content}
+
+        <p className="op-foot">Все цены в рублях · МСК · изменения сохраняются в журнале действий оператора</p>
       </div>
     </div>
   );

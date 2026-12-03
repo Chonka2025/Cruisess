@@ -1,42 +1,38 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import {
-  ArrowRight,
-  BedDouble,
-  CalendarDays,
-  Check,
-  Clock3,
-  CreditCard,
-  MapPin,
-  ShieldCheck,
-  Ship,
-  Star,
-  Tag,
-  Users,
-  X
-} from 'lucide-react';
+import { ArrowUpRight, Check, MapPin, Star, Tag, X } from 'lucide-react';
 import { api } from '../api/client.js';
 import { useAuth } from '../context/AuthContext.jsx';
 import CabinScheme from '../components/CabinScheme.jsx';
 import PriceBreakdown from '../components/PriceBreakdown.jsx';
 import RouteMap from '../components/RouteMap.jsx';
-import { ErrorBox, Loading, Stars } from '../components/Ui.jsx';
+import { Chip, ErrorBox, Loading, Stars } from '../components/Ui.jsx';
 import {
   SERVICE_CATEGORIES,
   categoryLabel,
+  formatDate,
   formatDateRange,
   formatMoney,
+  nightsBetween,
+  pluralDays,
   pluralNights
 } from '../utils/format.js';
 
 const CATEGORY_ORDER = Object.keys(SERVICE_CATEGORIES);
+
+function addDays(iso, days) {
+  const date = new Date(`${iso}T00:00:00Z`);
+  date.setUTCDate(date.getUTCDate() + days);
+  return date.toISOString().slice(0, 10);
+}
 
 export default function CruisePage() {
   const { id } = useParams();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { user } = useAuth();
+  const cabinsRef = useRef(null);
 
   const [selectedCabin, setSelectedCabin] = useState(null);
   const [passengers, setPassengers] = useState(2);
@@ -45,6 +41,9 @@ export default function CruisePage() {
   const [appliedPromo, setAppliedPromo] = useState('');
   const [promoError, setPromoError] = useState('');
   const [bookingError, setBookingError] = useState('');
+  const [showMap, setShowMap] = useState(false);
+  const [rating, setRating] = useState(5);
+  const [reviewText, setReviewText] = useState('');
 
   const detail = useQuery({
     queryKey: ['cruise', id],
@@ -97,17 +96,15 @@ export default function CruisePage() {
     mutationFn: (payload) => api.post('/reviews', payload),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['cruise', id] });
+      setReviewText('');
     }
   });
-
-  const [rating, setRating] = useState(5);
-  const [reviewText, setReviewText] = useState('');
 
   if (detail.isLoading) return <Loading label="Загружаем круиз…" />;
   if (detail.isError) return <ErrorBox error={detail.error} onRetry={() => detail.refetch()} />;
   if (!cruise) return null;
 
-  const nights = Math.max(0, cruise.durationDays - 1);
+  const nights = nightsBetween(cruise.departureDate, cruise.returnDate);
   const selectedCabinData = selectedCabin
     ? cruise.decks.flatMap((deck) => deck.cabins).find((cabin) => cabin.id === selectedCabin.id)
     : null;
@@ -132,10 +129,14 @@ export default function CruisePage() {
     setAppliedPromo(code);
   };
 
+  const scrollToCabins = () => {
+    cabinsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+
   const book = () => {
     setBookingError('');
     if (!selectedCabin) {
-      setBookingError('Сначала выберите каюту на схеме палубы.');
+      scrollToCabins();
       return;
     }
     if (!user) {
@@ -155,150 +156,206 @@ export default function CruisePage() {
     items: servicesList.filter((service) => service.category === category)
   })).filter((group) => group.items.length > 0);
 
+  const totals = quote.data?.quote;
+  const perPerson = selectedCabinData
+    ? Math.round(selectedCabinData.price / Math.max(1, passengers))
+    : cruise.minPrice;
+
   return (
-    <>
-      <section className="cruise-hero">
-        <div
-          className="cruise-hero-media"
-          style={{
-            backgroundImage: `linear-gradient(90deg, rgba(8, 30, 48, .9), rgba(8, 30, 48, .35)), url(${cruise.ship.photoUrl || '/images/hero-volga.jpg'})`
-          }}
-        />
-        <div className="container cruise-hero-inner">
-          <nav className="breadcrumbs">
-            <Link to="/">Главная</Link> / <Link to="/cruises">Круизы</Link> /{' '}
-            <span>{cruise.route.river}</span>
-          </nav>
-          <span className="eyebrow">{cruise.route.river} · {cruise.ship.shipClass}</span>
-          <h1>{cruise.route.name}</h1>
-          <div className="cruise-hero-meta">
-            <span><Ship size={17} /> {cruise.ship.name}</span>
-            <span><CalendarDays size={17} /> {formatDateRange(cruise.departureDate, cruise.returnDate)}</span>
-            <span><Clock3 size={17} /> {nights} {pluralNights(nights)}</span>
-            <span><Users size={17} /> {cruise.seatsLeft} свободных мест</span>
+    <div className="page cruise-page">
+      <div className="shell">
+        <nav className="crumbs">
+          <Link to="/cruises">Круизы</Link>
+          <span>/</span>
+          <span>{cruise.route.name}</span>
+        </nav>
+
+        <div className="cruise-head">
+          <div>
+            <h1>{cruise.route.name}</h1>
+            <p className="cruise-sub">
+              {formatDateRange(cruise.departureDate, cruise.returnDate)} · {nights}{' '}
+              {pluralNights(nights)} · теплоход «{cruise.ship.name}» · {cruise.ship.shipClass}
+            </p>
           </div>
+          <Chip tone="green">{cruise.seatsLeft} мест свободно</Chip>
         </div>
-      </section>
 
-      <div className="container cruise-layout">
-        <div className="cruise-content">
-          <section className="panel">
-            <h2>О круизе</h2>
-            <p className="lead">{cruise.ship.description}</p>
-            <p className="muted">{cruise.route.river === 'Волга'
-              ? 'Маршрут проходит по Волге с остановками в исторических городах. На борту — экскурсионная программа, питание и вечерние мероприятия.'
-              : 'Маршрут проходит по Оке — более камерной реке с остановками в древних городах Рязанского княжества.'}</p>
-            <div className="fact-grid">
-              <div><span>Теплоход</span><strong>{cruise.ship.name}</strong></div>
-              <div><span>Класс</span><strong>{cruise.ship.shipClass}</strong></div>
-              <div><span>Отправление</span><strong>{cruise.route.origin}</strong></div>
-              <div><span>Прибытие</span><strong>{cruise.route.destination}</strong></div>
+        <div className="cruise-layout">
+          <div className="cruise-main">
+            <div className="cruise-photo">
+              <img
+                src={cruise.ship.photoUrl || '/images/hero-volga.jpg'}
+                alt={cruise.ship.name}
+                onError={(event) => {
+                  event.currentTarget.src = '/images/hero-volga.jpg';
+                }}
+              />
             </div>
-          </section>
 
-          <section className="panel">
-            <div className="panel-head">
-              <h2>Маршрут и стоянки</h2>
-              <span className="muted">{cruise.stops.length} точек маршрута</span>
+            <div className="cruise-facts">
+              <span>{cruise.stops.length} городов</span>
+              <span>{nights + 1} {pluralDays(nights + 1)} на реке</span>
+              <span>{passengers} взрослых в каюте</span>
+              <span>Без обязательного питания</span>
             </div>
-            <RouteMap stops={cruise.stops} />
-            <ol className="stops-list">
-              {cruise.stops.map((stop) => (
-                <li key={`${stop.portId}-${stop.position}`}>
-                  <span className="stop-dot">{stop.position}</span>
-                  <div>
-                    <strong>{stop.portName}</strong>
-                    <span>{stop.city}</span>
-                  </div>
-                  <span className="stop-time">
-                    {stop.stayHours > 0 ? `Стоянка ${stop.stayHours} ч` : 'Отправление'}
-                  </span>
-                </li>
-              ))}
-            </ol>
-          </section>
 
-          <section className="panel" id="cabins">
-            <div className="panel-head">
-              <h2>Выбор каюты</h2>
-              <label className="inline-field">
-                Пассажиров:
-                <select
-                  value={passengers}
-                  onChange={(event) => setPassengers(Number(event.target.value))}
-                >
-                  {Array.from(
-                    { length: selectedCabin?.capacity || 2 },
-                    (_, index) => index + 1
-                  ).map((count) => (
-                    <option key={count} value={count}>{count}</option>
+            <section className="block">
+              <div className="block-head">
+                <h2>От города к городу</h2>
+                <span className="hint">Схема — не в масштабе</span>
+              </div>
+
+              <div className="river-scheme">
+                <svg viewBox="0 0 900 260" role="img" aria-label="Схема маршрута" preserveAspectRatio="none">
+                  <path
+                    d="M0 90 C 120 90, 120 190, 240 190 S 360 70, 480 70 S 600 190, 720 190 S 840 90, 900 90 L900 260 L0 260 Z"
+                    fill="#E7EFF3"
+                  />
+                  <path
+                    d="M0 90 C 120 90, 120 190, 240 190 S 360 70, 480 70 S 600 190, 720 190 S 840 90, 900 90"
+                    fill="none"
+                    stroke="#17323C"
+                    strokeWidth="1.6"
+                    strokeDasharray="5 6"
+                  />
+                </svg>
+
+                <div className="river-stops">
+                  {cruise.stops.map((stop) => (
+                    <div key={`${stop.portId}-${stop.position}`} className="river-stop">
+                      <span className="river-dot">{stop.position}</span>
+                      <strong>{stop.city || stop.portName}</strong>
+                      <small>
+                        {stop.stayHours > 0 ? `${stop.stayHours} ч` : stop.position === 1 ? 'Отправление' : 'Прибытие'}
+                      </small>
+                    </div>
                   ))}
-                </select>
-              </label>
-            </div>
-            <CabinScheme
-              decks={cruise.decks}
-              selectedId={selectedCabin?.id}
-              onSelect={chooseCabin}
-              passengers={passengers}
-            />
-          </section>
+                </div>
+              </div>
 
-          <section className="panel" id="services">
-            <div className="panel-head">
-              <h2>Дополнительные услуги</h2>
-              <span className="muted">Можно подключить и отключить до оплаты</span>
-            </div>
-            {services.isLoading && <Loading label="Загружаем услуги…" />}
-            {services.isError && <ErrorBox error={services.error} />}
-            <div className="services-groups">
+              <div className="stops-table">
+                {cruise.stops.map((stop) => (
+                  <div key={`row-${stop.portId}-${stop.position}`} className="stop-row">
+                    <span className="stop-index">{String(stop.position).padStart(2, '0')}</span>
+                    <div className="stop-city">
+                      <strong>{stop.city || stop.portName}</strong>
+                      <span>
+                        {formatDate(addDays(cruise.departureDate, stop.position - 1))} · день{' '}
+                        {stop.position}
+                      </span>
+                    </div>
+                    <div className="stop-desc">
+                      {stop.stayHours > 0
+                        ? `${stop.stayHours} ч · стоянка и прогулка по городу`
+                        : stop.position === 1
+                          ? 'Отправление · посадка с 16:00'
+                          : 'Прибытие'}
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              <button type="button" className="link-arrow" onClick={() => setShowMap((value) => !value)}>
+                {showMap ? 'Скрыть карту' : 'Показать на карте'} <ArrowUpRight size={14} />
+              </button>
+              {showMap && <RouteMap stops={cruise.stops} />}
+            </section>
+
+            <section className="block">
+              <h2>Теплоход «{cruise.ship.name}»</h2>
+              <p className="body-text">{cruise.ship.description}</p>
+              <div className="chips-row">
+                <Chip tone="green">До {cruise.ship.capacity || '—'} пассажиров</Chip>
+                <Chip tone="green">Класс «{cruise.ship.shipClass}»</Chip>
+                <Chip tone="green">Собственный санузел</Chip>
+              </div>
+            </section>
+
+            <section className="block" ref={cabinsRef} id="cabins">
+              <div className="block-head">
+                <h2>Выбор каюты</h2>
+                <label className="inline-field">
+                  Пассажиров
+                  <select
+                    value={passengers}
+                    onChange={(event) => setPassengers(Number(event.target.value))}
+                  >
+                    {Array.from({ length: selectedCabin?.capacity || 2 }, (_, index) => index + 1).map(
+                      (count) => (
+                        <option key={count} value={count}>
+                          {count}
+                        </option>
+                      )
+                    )}
+                  </select>
+                </label>
+              </div>
+              <CabinScheme
+                decks={cruise.decks}
+                selectedId={selectedCabin?.id}
+                onSelect={chooseCabin}
+                passengers={passengers}
+              />
+            </section>
+
+            <section className="block" id="services">
+              <div className="block-head">
+                <h2>Дополнительные услуги</h2>
+                <span className="hint">Можно подключить и отключить до оплаты</span>
+              </div>
+              {services.isLoading && <Loading label="Загружаем услуги…" />}
+              {services.isError && <ErrorBox error={services.error} />}
+
               {groupedServices.map((group) => (
-                <div key={group.category} className="services-group">
+                <div key={group.category} className="service-group">
                   <h3>{categoryLabel(group.category)}</h3>
-                  <div className="services-list">
-                    {group.items.map((service) => (
-                      <label
-                        key={service.id}
-                        className={`service-option ${selectedServices[service.id] ? 'selected' : ''}`}
-                      >
-                        <input
-                          type="checkbox"
-                          checked={Boolean(selectedServices[service.id])}
-                          onChange={() => toggleService(service.id)}
-                        />
-                        <span className="service-check">
-                          {selectedServices[service.id] ? <Check size={13} /> : null}
-                        </span>
-                        <span className="service-copy">
-                          <strong>{service.name}</strong>
-                          <small>{service.description}</small>
-                        </span>
-                        <span className="service-price">
-                          {formatMoney(service.price)}
-                          <small>{service.chargeType === 'per_person' ? ' / чел.' : ' / заказ'}</small>
-                        </span>
-                      </label>
-                    ))}
+                  <div className="service-list">
+                    {group.items.map((service) => {
+                      const checked = Boolean(selectedServices[service.id]);
+                      return (
+                        <label key={service.id} className={`service-option ${checked ? 'selected' : ''}`}>
+                          <input
+                            type="checkbox"
+                            checked={checked}
+                            onChange={() => toggleService(service.id)}
+                          />
+                          <span className="service-check">{checked ? <Check size={12} /> : null}</span>
+                          <span className="service-copy">
+                            <strong>{service.name}</strong>
+                            <small>{service.description}</small>
+                          </span>
+                          <span className="service-price">
+                            {formatMoney(service.price)}
+                            <small>{service.chargeType === 'per_person' ? ' / чел.' : ' / заказ'}</small>
+                          </span>
+                        </label>
+                      );
+                    })}
                   </div>
                 </div>
               ))}
-            </div>
-          </section>
+            </section>
 
-          <section className="panel" id="reviews">
-            <div className="panel-head">
-              <h2>Отзывы пассажиров</h2>
-              {cruise.reviews.length > 0 && (
-                <span className="rating-summary">
-                  <Star size={16} fill="currentColor" />
-                  {(cruise.reviews.reduce((sum, item) => sum + item.rating, 0) / cruise.reviews.length).toFixed(1)}
-                  <span className="muted">/ 5</span>
-                </span>
+            <section className="block" id="reviews">
+              <div className="block-head">
+                <h2>Отзывы пассажиров</h2>
+                {cruise.reviews.length > 0 && (
+                  <span className="rating-summary">
+                    <Star size={15} fill="currentColor" />
+                    {(
+                      cruise.reviews.reduce((sum, item) => sum + item.rating, 0) /
+                      cruise.reviews.length
+                    ).toFixed(1)}
+                    <span className="muted">/ 5</span>
+                  </span>
+                )}
+              </div>
+
+              {cruise.reviews.length === 0 && (
+                <p className="muted">Пока нет отзывов об этом круизе.</p>
               )}
-            </div>
 
-            {cruise.reviews.length === 0 && <p className="muted">Пока нет отзывов об этом круизе.</p>}
-            <div className="reviews-list">
               {cruise.reviews.map((item) => (
                 <article key={item.id} className="review">
                   <div className="review-head">
@@ -308,142 +365,172 @@ export default function CruisePage() {
                   <p>{item.text}</p>
                 </article>
               ))}
-            </div>
 
-            {user && (
-              <form className="review-form" onSubmit={submitReview}>
-                <h3>Оставить отзыв</h3>
-                <p className="muted">Отзыв доступен пассажирам, оплатившим этот круиз.</p>
-                <div className="rating-input">
-                  {[1, 2, 3, 4, 5].map((value) => (
-                    <button
-                      key={value}
-                      type="button"
-                      className={value <= rating ? 'active' : ''}
-                      onClick={() => setRating(value)}
-                      aria-label={`Оценка ${value}`}
-                    >
-                      <Star size={20} fill={value <= rating ? 'currentColor' : 'none'} />
-                    </button>
-                  ))}
-                </div>
-                <textarea
-                  value={reviewText}
-                  onChange={(event) => setReviewText(event.target.value)}
-                  rows={4}
-                  placeholder="Расскажите о каюте, питании и экскурсиях…"
-                  minLength={10}
-                  maxLength={2000}
-                  required
-                />
-                {review.isError && <p className="form-error">{review.error.message}</p>}
-                {review.isSuccess && <p className="form-success">Спасибо! Отзыв опубликован.</p>}
-                <button type="submit" className="button button-secondary" disabled={review.isPending}>
-                  Отправить отзыв
-                </button>
-              </form>
-            )}
-          </section>
-        </div>
-
-        <aside className="booking-aside">
-          <div className="booking-card">
-            <div className="booking-head">
-              <span>Стоимость</span>
-              {selectedCabinData ? (
-                <strong>Каюта {selectedCabinData.number}</strong>
-              ) : (
-                <strong>от {formatMoney(cruise.minPrice)}</strong>
+              {user && (
+                <form className="review-form" onSubmit={submitReview}>
+                  <h3>Оставить отзыв</h3>
+                  <p className="muted">Отзыв доступен пассажирам, оплатившим этот круиз.</p>
+                  <div className="rating-input">
+                    {[1, 2, 3, 4, 5].map((value) => (
+                      <button
+                        key={value}
+                        type="button"
+                        className={value <= rating ? 'active' : ''}
+                        onClick={() => setRating(value)}
+                        aria-label={`Оценка ${value}`}
+                      >
+                        <Star size={18} fill={value <= rating ? 'currentColor' : 'none'} />
+                      </button>
+                    ))}
+                  </div>
+                  <textarea
+                    value={reviewText}
+                    onChange={(event) => setReviewText(event.target.value)}
+                    rows={4}
+                    placeholder="Расскажите о каюте, питании и экскурсиях…"
+                    minLength={10}
+                    maxLength={2000}
+                    required
+                  />
+                  {review.isError && <p className="form-error">{review.error.message}</p>}
+                  {review.isSuccess && <p className="form-success">Спасибо! Отзыв опубликован.</p>}
+                  <button type="submit" className="btn btn-outline" disabled={review.isPending}>
+                    Отправить отзыв
+                  </button>
+                </form>
               )}
-            </div>
+            </section>
+          </div>
 
-            {selectedCabinData && (
-              <div className="selected-cabin">
-                <BedDouble size={18} />
-                <div>
-                  <strong>{selectedCabinData.category}</strong>
-                  <span>
-                    {selectedCabinData.hasBalcony ? 'С балконом' : 'Без балкона'} · до {selectedCabinData.capacity} чел.
-                  </span>
-                </div>
-              </div>
-            )}
-
-            <div className="booking-dates">
-              <span>{cruise.route.origin}</span>
-              <ArrowRight size={14} />
-              <span>{cruise.route.destination}</span>
-              <small>{formatDateRange(cruise.departureDate, cruise.returnDate)}</small>
-            </div>
-
-            {quote.isLoading && selectedCabin && <p className="muted">Считаем стоимость…</p>}
-            {quote.isError && <p className="form-error">{quote.error.message}</p>}
-
-            {quote.data?.quote ? (
-              <PriceBreakdown totals={quote.data.quote} promoCode={appliedPromo} />
-            ) : (
-              <p className="muted booking-hint">
-                Выберите каюту на схеме палубы, чтобы увидеть точную стоимость.
+          <aside className="cruise-aside">
+            <div className="price-summary">
+              <span className="price-kicker">Каюта + портовый сбор</span>
+              <p className="price-big">
+                от {formatMoney(perPerson)} <small>/ чел.</small>
               </p>
-            )}
+              <p className="price-note">
+                {selectedCabinData
+                  ? `Каюта ${selectedCabinData.number} · ${formatMoney(selectedCabinData.price)} за ${passengers} чел.`
+                  : `${formatMoney((cruise.minPrice || 0) * 2)} за двоих без дополнительных услуг.`}
+              </p>
+            </div>
 
-            <div className="promo-box">
-              <label>
-                <Tag size={15} /> Промокод
-              </label>
-              <div className="promo-row">
-                <input
-                  value={promoInput}
-                  onChange={(event) => setPromoInput(event.target.value)}
-                  placeholder="RIVER10"
-                />
-                {appliedPromo ? (
-                  <button
-                    type="button"
-                    className="button button-ghost button-sm"
-                    onClick={() => {
-                      setAppliedPromo('');
-                      setPromoInput('');
-                    }}
-                  >
-                    <X size={15} />
-                  </button>
-                ) : (
-                  <button type="button" className="button button-secondary button-sm" onClick={applyPromo}>
-                    ОК
-                  </button>
+            <div className="booking-card">
+              <h3>Ваше путешествие</h3>
+              <p className="booking-line">{formatDateRange(cruise.departureDate, cruise.returnDate)} · {nights} {pluralNights(nights)}</p>
+              <p className="booking-line muted">
+                «{cruise.ship.name}» · {selectedCabinData ? `каюта ${selectedCabinData.number}` : 'каюта не выбрана'} · {passengers} взрослых
+              </p>
+
+              {quote.isLoading && selectedCabin && <p className="muted">Считаем стоимость…</p>}
+              {quote.isError && <p className="form-error">{quote.error.message}</p>}
+
+              {totals ? (
+                <PriceBreakdown totals={totals} promoCode={appliedPromo} />
+              ) : (
+                <div className="estimate">
+                  <div className="estimate-row">
+                    <span>Каюта · {passengers} взрослых</span>
+                    <span>{formatMoney(selectedCabinData ? selectedCabinData.price : (cruise.minPrice || 0) * 2)}</span>
+                  </div>
+                  <div className="estimate-row">
+                    <span>Портовый сбор · {passengers} × {formatMoney(cruise.portFeePerPerson)}</span>
+                    <span>{formatMoney(cruise.portFeePerPerson * passengers)}</span>
+                  </div>
+                  <div className="estimate-total">
+                    <span>К оплате</span>
+                    <strong>
+                      {formatMoney(
+                        (selectedCabinData ? selectedCabinData.price : (cruise.minPrice || 0) * 2) +
+                          cruise.portFeePerPerson * passengers
+                      )}
+                    </strong>
+                  </div>
+                </div>
+              )}
+
+              <div className="promo-box">
+                <label>
+                  <Tag size={14} /> Промокод
+                </label>
+                <div className="promo-row">
+                  <input
+                    value={promoInput}
+                    onChange={(event) => setPromoInput(event.target.value)}
+                    placeholder="RIVER10"
+                  />
+                  {appliedPromo ? (
+                    <button
+                      type="button"
+                      className="btn btn-ghost btn-sm"
+                      onClick={() => {
+                        setAppliedPromo('');
+                        setPromoInput('');
+                      }}
+                    >
+                      <X size={14} />
+                    </button>
+                  ) : (
+                    <button type="button" className="btn btn-outline btn-sm" onClick={applyPromo}>
+                      ОК
+                    </button>
+                  )}
+                </div>
+                {promoError && <p className="form-error">{promoError}</p>}
+                {appliedPromo && !quote.isError && (
+                  <p className="form-success">Промокод {appliedPromo} применён</p>
                 )}
               </div>
-              {promoError && <p className="form-error">{promoError}</p>}
-              {appliedPromo && !quote.isError && <p className="form-success">Промокод {appliedPromo} применён</p>}
-            </div>
 
-            {bookingError && <p className="form-error">{bookingError}</p>}
+              {bookingError && <p className="form-error">{bookingError}</p>}
 
-            <button
-              type="button"
-              className="button button-primary button-block button-lg"
-              onClick={book}
-              disabled={!selectedCabin || booking.isPending}
-            >
-              <CreditCard size={18} />
-              {booking.isPending ? 'Оформляем…' : 'Забронировать'}
-            </button>
+              <button
+                type="button"
+                className="btn btn-primary btn-block"
+                onClick={book}
+                disabled={booking.isPending}
+              >
+                {selectedCabin
+                  ? booking.isPending
+                    ? 'Оформляем…'
+                    : 'Забронировать'
+                  : 'Выбрать каюту и услуги'}
+                <span className="arrow">→</span>
+              </button>
 
-            <div className="booking-note">
-              <ShieldCheck size={15} />
-              <span>Резерв действует 30 минут. Оплата — на следующем шаге.</span>
-            </div>
-
-            {quote.data?.quote?.promo && (
-              <p className="muted small">
-                Скидка {quote.data.quote.promo.value}
-                {quote.data.quote.promo.discountType === 'percent' ? '%' : ' ₽'} от стоимости каюты
+              <p className="booking-note">Без обязательных пакетов и звонков.</p>
+              <p className="booking-example">
+                Пример расчёта: каюта, питание, Wi-Fi и экскурсии для двоих. Все услуги можно
+                убрать на следующем шаге.
               </p>
-            )}
-          </div>
-        </aside>
+            </div>
+
+            <div className="aside-note">
+              <h4>Что такое экскурсионный сбор?</h4>
+              <p>
+                Экскурсии — работа гида и программа. Отдельный сбор 200 ₽ за человека —
+                разрешения на посещение объектов за весь маршрут, не услуги гида. Начисляется
+                один раз, только при выборе экскурсий.
+              </p>
+              <p>
+                Портовый сбор обязателен и уже включён в цену от {formatMoney(cruise.minPrice)}.
+                Сервисный сбор всегда 0 ₽.
+              </p>
+            </div>
+
+            <div className="aside-note">
+              <h4>Перед поездкой</h4>
+              <p>
+                Посадка: {cruise.route.origin}. Точный причал будет в ваучере. Нужны паспорт
+                и электронный ваучер. Возврат — по условиям оферты до подтверждения оплаты.
+              </p>
+              <button type="button" className="btn btn-outline btn-sm">
+                Условия отмены <ArrowUpRight size={14} />
+              </button>
+            </div>
+          </aside>
+        </div>
       </div>
-    </>
+    </div>
   );
 }

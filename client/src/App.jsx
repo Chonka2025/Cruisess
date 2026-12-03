@@ -5,6 +5,8 @@ import { useAuth } from './context/AuthContext.jsx';
 import HomePage from './pages/HomePage.jsx';
 import CatalogPage from './pages/CatalogPage.jsx';
 import CruisePage from './pages/CruisePage.jsx';
+import SchedulePage from './pages/SchedulePage.jsx';
+import CharterPage from './pages/CharterPage.jsx';
 import LoginPage from './pages/LoginPage.jsx';
 import RegisterPage from './pages/RegisterPage.jsx';
 import ForgotPasswordPage from './pages/ForgotPasswordPage.jsx';
@@ -40,6 +42,8 @@ export default function App() {
         <Route index element={<HomePage />} />
         <Route path="cruises" element={<CatalogPage />} />
         <Route path="cruises/:id" element={<CruisePage />} />
+        <Route path="schedule" element={<SchedulePage />} />
+        <Route path="charter" element={<CharterPage />} />
         <Route path="login" element={<LoginPage />} />
         <Route path="register" element={<RegisterPage />} />
         <Route path="forgot-password" element={<ForgotPasswordPage />} />
@@ -60,18 +64,20 @@ export default function App() {
             </Protected>
           }
         />
-        <Route
-          path="operator"
-          element={
-            <Protected operatorOnly>
-              <OperatorPage />
-            </Protected>
-          }
-        />
         <Route path="help" element={<HelpPage />} />
         <Route path="about" element={<AboutPage />} />
         <Route path="*" element={<NotFoundPage />} />
       </Route>
+
+      <Route path="operator-login" element={<LoginPage operator />} />
+      <Route
+        path="operator"
+        element={
+          <Protected operatorOnly>
+            <OperatorPage />
+          </Protected>
+        }
+      />
     </Routes>
   );
 }

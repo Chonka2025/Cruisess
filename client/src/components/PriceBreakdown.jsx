@@ -3,14 +3,18 @@ import { formatMoneyExact } from '../utils/format.js';
 export default function PriceBreakdown({ totals: raw, promoCode, compact = false }) {
   if (!raw) return null;
 
-  const totals = raw.totals ?? {
-    cabin: raw.cabinPrice,
-    excursions: raw.excursionsTotal,
-    services: raw.servicesTotal,
-    fees: raw.feesTotal,
-    discount: raw.discountTotal,
-    total: raw.total
-  };
+  const totals =
+    raw.totals ??
+    (raw.cabin !== undefined || raw.total !== undefined
+      ? raw
+      : {
+          cabin: raw.cabinPrice,
+          excursions: raw.excursionsTotal,
+          services: raw.servicesTotal,
+          fees: raw.feesTotal,
+          discount: raw.discountTotal,
+          total: raw.total
+        });
 
   const rows = [
     ['Каюта', totals.cabin],

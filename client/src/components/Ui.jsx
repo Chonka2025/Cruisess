@@ -18,7 +18,7 @@ export function ErrorBox({ error, onRetry }) {
   const message = error?.message || 'Не удалось загрузить данные';
   return (
     <div className="state-box state-error">
-      <AlertCircle size={24} />
+      <AlertCircle size={22} />
       <p>{message}</p>
       {error?.details?.length > 0 && (
         <ul className="error-details">
@@ -28,7 +28,7 @@ export function ErrorBox({ error, onRetry }) {
         </ul>
       )}
       {onRetry && (
-        <button type="button" className="button button-secondary button-sm" onClick={onRetry}>
+        <button type="button" className="btn btn-outline btn-sm" onClick={onRetry}>
           Повторить
         </button>
       )}
@@ -47,6 +47,10 @@ export function EmptyState({ icon, title, text, action }) {
   );
 }
 
+export function Chip({ tone = 'neutral', children, className = '' }) {
+  return <span className={`chip chip-${tone} ${className}`.trim()}>{children}</span>;
+}
+
 export function Pagination({ page, pages, onChange }) {
   if (!pages || pages <= 1) return null;
   const items = [];
@@ -63,7 +67,7 @@ export function Pagination({ page, pages, onChange }) {
         onClick={() => onChange(page - 1)}
         aria-label="Предыдущая страница"
       >
-        <ChevronLeft size={18} />
+        <ChevronLeft size={16} />
       </button>
       {start > 1 && <span className="page-dots">…</span>}
       {items.map((item) => (
@@ -84,18 +88,26 @@ export function Pagination({ page, pages, onChange }) {
         onClick={() => onChange(page + 1)}
         aria-label="Следующая страница"
       >
-        <ChevronRight size={18} />
+        <ChevronRight size={16} />
       </button>
     </nav>
   );
 }
 
+const TONE_BY_STATUS = {
+  success: 'green',
+  warning: 'amber',
+  info: 'info',
+  muted: 'neutral',
+  danger: 'red'
+};
+
 export function StatusBadge({ status, kind = 'order' }) {
   const info = kind === 'cruise' ? { label: cruiseStatus(status), tone: 'info' } : orderStatus(status);
-  return <span className={`status status-${info.tone}`}>{info.label}</span>;
+  return <Chip tone={TONE_BY_STATUS[info.tone] || 'neutral'}>{info.label}</Chip>;
 }
 
-export function Stars({ rating, size = 15 }) {
+export function Stars({ rating, size = 14 }) {
   return (
     <span className="stars" aria-label={`Оценка ${rating} из 5`}>
       {[1, 2, 3, 4, 5].map((value) => (
@@ -107,5 +119,19 @@ export function Stars({ rating, size = 15 }) {
         />
       ))}
     </span>
+  );
+}
+
+export function SectionHead({ eyebrow, title, lead, action, children }) {
+  return (
+    <div className="sec-head">
+      <div>
+        {eyebrow && <span className="eyebrow">{eyebrow}</span>}
+        {title && <h2>{title}</h2>}
+        {lead && <p className="lead">{lead}</p>}
+        {children}
+      </div>
+      {action && <div className="sec-head-action">{action}</div>}
+    </div>
   );
 }

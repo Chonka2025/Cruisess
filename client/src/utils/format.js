@@ -15,6 +15,22 @@ export function formatMoney(value) {
   return moneyFormatter.format(Number(value || 0));
 }
 
+export function pluralRu(count, forms) {
+  const n = Math.abs(Number(count) || 0) % 100;
+  const n1 = n % 10;
+  if (n > 10 && n < 20) return forms[2];
+  if (n1 > 1 && n1 < 5) return forms[1];
+  if (n1 === 1) return forms[0];
+  return forms[2];
+}
+
+export function nightsBetween(from, to) {
+  const start = new Date(from);
+  const end = new Date(to);
+  if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) return 0;
+  return Math.max(0, Math.round((end - start) / 86400000));
+}
+
 export function formatMoneyExact(value) {
   return moneyExactFormatter.format(Number(value || 0));
 }

@@ -1,17 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import {
-  Bell,
-  ChevronDown,
-  LifeBuoy,
-  LogOut,
-  Menu,
-  Ship,
-  UserRound,
-  Waves,
-  X
-} from 'lucide-react';
+import { ArrowUpRight, Bell, ChevronDown, LogOut, Menu, Ship, UserRound, X } from 'lucide-react';
 import { api } from '../api/client.js';
 import { useAuth } from '../context/AuthContext.jsx';
 import { initials } from '../utils/format.js';
@@ -19,11 +9,44 @@ import { initials } from '../utils/format.js';
 const NAV = [
   { to: '/', label: 'Главная', end: true },
   { to: '/cruises', label: 'Круизы' },
-  { to: '/cruises?sort=date_asc', label: 'Расписание' },
+  { to: '/schedule', label: 'Расписание' },
   { to: '/account', label: 'Личный кабинет' },
   { to: '/help', label: 'Помощь' },
   { to: '/about', label: 'О проекте' }
 ];
+
+export function WaveMark({ size = 34 }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 34 34"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.6"
+      strokeLinecap="round"
+      aria-hidden="true"
+    >
+      <path d="M3 10.2c2.3 0 2.3 2.4 4.6 2.4s2.4-2.4 4.7-2.4 2.3 2.4 4.6 2.4 2.4-2.4 4.7-2.4 2.3 2.4 4.6 2.4 2.4-2.4 4.7-2.4" />
+      <path d="M3 16.9c2.3 0 2.3 2.4 4.6 2.4s2.4-2.4 4.7-2.4 2.3 2.4 4.6 2.4 2.4-2.4 4.7-2.4 2.3 2.4 4.6 2.4 2.4-2.4 4.7-2.4" />
+      <path d="M3 23.6c2.3 0 2.3 2.4 4.6 2.4s2.4-2.4 4.7-2.4 2.3 2.4 4.6 2.4 2.4-2.4 4.7-2.4 2.3 2.4 4.6 2.4 2.4-2.4 4.7-2.4" />
+    </svg>
+  );
+}
+
+function Logo({ compact = false }) {
+  return (
+    <Link to="/" className="brand" aria-label="Тихий ход — на главную">
+      <span className="brand-mark">
+        <WaveMark size={compact ? 30 : 36} />
+      </span>
+      <span className="brand-text">
+        <span className="brand-name">Тихий ход</span>
+        <span className="brand-sub">Речные путешествия · Киров</span>
+      </span>
+    </Link>
+  );
+}
 
 function Header() {
   const { user, isOperator, logout } = useAuth();
@@ -45,18 +68,10 @@ function Header() {
 
   return (
     <header className="site-header">
-      <div className="container header-inner">
-        <Link to="/" className="logo" aria-label="Речные круизы — на главную">
-          <span className="logo-mark">
-            <Waves size={22} />
-          </span>
-          <span className="logo-text">
-            <strong>Речные круизы</strong>
-            <small>Волга и Ока</small>
-          </span>
-        </Link>
+      <div className="shell header-inner">
+        <Logo />
 
-        <nav className={`main-nav ${open ? 'is-open' : ''}`}>
+        <nav className={`main-nav ${open ? 'is-open' : ''}`} aria-label="Основная навигация">
           {NAV.map((item) => (
             <NavLink
               key={item.label}
@@ -70,7 +85,7 @@ function Header() {
           ))}
           {isOperator && (
             <NavLink to="/operator" className={({ isActive }) => (isActive ? 'active' : '')}>
-              Панель оператора
+              Оператору
             </NavLink>
           )}
         </nav>
@@ -79,10 +94,8 @@ function Header() {
           {user ? (
             <>
               <Link to="/account?tab=notifications" className="icon-button" title="Уведомления">
-                <Bell size={20} />
-                {notifications?.unread > 0 && (
-                  <span className="badge-dot">{notifications.unread}</span>
-                )}
+                <Bell size={18} />
+                {notifications?.unread > 0 && <span className="dot">{notifications.unread}</span>}
               </Link>
               <div className="user-menu">
                 <button
@@ -91,14 +104,17 @@ function Header() {
                   onClick={() => setMenuOpen((value) => !value)}
                 >
                   <span className="avatar">{initials(user.fullName)}</span>
-                  <span className="user-name">{user.fullName.split(' ').slice(0, 2).join(' ')}</span>
-                  <ChevronDown size={16} />
+                  <ChevronDown size={14} />
                 </button>
                 {menuOpen && (
                   <div className="dropdown">
+                    <div className="dropdown-head">
+                      <strong>{user.fullName}</strong>
+                      <span>{user.email}</span>
+                    </div>
                     {isOperator && (
                       <Link to="/operator" onClick={() => setMenuOpen(false)}>
-                        <Ship size={16} /> Панель оператора
+                        <Ship size={16} /> Кабинет оператора
                       </Link>
                     )}
                     <Link to="/account" onClick={() => setMenuOpen(false)}>
@@ -112,14 +128,9 @@ function Header() {
               </div>
             </>
           ) : (
-            <>
-              <Link to="/login" className="button button-ghost button-sm">
-                Войти
-              </Link>
-              <Link to="/register" className="button button-primary button-sm">
-                Регистрация
-              </Link>
-            </>
+            <Link to="/login" className="text-link">
+              Войти
+            </Link>
           )}
           <button
             type="button"
@@ -138,40 +149,30 @@ function Header() {
 function Footer() {
   return (
     <footer className="site-footer">
-      <div className="container footer-grid">
-        <div>
-          <div className="footer-logo">
-            <Waves size={22} /> Речные круизы
+      <div className="shell">
+        <div className="footer-top">
+          <div className="footer-brand">
+            <span className="footer-name">Тихий ход</span>
+            <p>Из Кирова — к большим рекам России.</p>
           </div>
-          <p>
-            Информационная система подбора, бронирования и сопровождения речных
-            круизов по Волге и Оке.
-          </p>
+          <Link to="/charter" className="footer-link">
+            Аренда теплохода <ArrowUpRight size={14} />
+          </Link>
+          <a href="mailto:help@tihiyhod.ru" className="footer-link">
+            Написать в поддержку <ArrowUpRight size={14} />
+          </a>
+          <span className="footer-contact">Киров · help@tihiyhod.ru</span>
         </div>
-        <div>
-          <h4>Путешественникам</h4>
-          <Link to="/cruises">Каталог круизов</Link>
-          <Link to="/account">Личный кабинет</Link>
-          <Link to="/help">Помощь и возврат</Link>
+
+        <div className="footer-bottom">
+          <span>© {new Date().getFullYear()} «Тихий ход»</span>
+          <div className="footer-legal">
+            <span>Оферта</span>
+            <span>Конфиденциальность</span>
+            <span>Правила перевозки</span>
+          </div>
+          <span>Все цены в рублях</span>
         </div>
-        <div>
-          <h4>Контакты</h4>
-          <span>+7 (800) 000-00-00</span>
-          <span>info@river-cruises.ru</span>
-          <span>Москва, Московский речной порт</span>
-        </div>
-        <div>
-          <h4>Документы</h4>
-          <Link to="/about">О проекте</Link>
-          <span>Политика обработки ПДн</span>
-          <span>Правила перевозки</span>
-        </div>
-      </div>
-      <div className="container footer-bottom">
-        <span>© {new Date().getFullYear()} ИС «Речные круизы». Учебный проект.</span>
-        <span className="footer-help">
-          <LifeBuoy size={14} /> Поддержка 24/7
-        </span>
       </div>
     </footer>
   );

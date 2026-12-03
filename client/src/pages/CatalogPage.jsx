@@ -1,17 +1,18 @@
 import { useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { Filter, RotateCcw, Search, SlidersHorizontal } from 'lucide-react';
+import { RotateCcw } from 'lucide-react';
 import { api } from '../api/client.js';
 import CruiseCard from '../components/CruiseCard.jsx';
 import { EmptyState, ErrorBox, Loading, Pagination } from '../components/Ui.jsx';
+import { pluralRu } from '../utils/format.js';
 
 const PRICES = [
-  ['', 'Любая'],
-  ['40000', 'до 40 000 ₽'],
-  ['60000', 'до 60 000 ₽'],
-  ['90000', 'до 90 000 ₽'],
-  ['150000', 'до 150 000 ₽']
+  ['', 'Любой'],
+  ['40000', 'До 40 000 ₽'],
+  ['60000', 'До 60 000 ₽'],
+  ['90000', 'До 90 000 ₽'],
+  ['150000', 'До 150 000 ₽']
 ];
 
 const DURATIONS = [
@@ -36,7 +37,7 @@ export default function CatalogPage() {
     const form = new FormData(event.currentTarget);
     const next = new URLSearchParams();
 
-    for (const key of ['dateFrom', 'dateTo', 'maxPrice', 'shipClass', 'river', 'q', 'sort']) {
+    for (const key of ['dateFrom', 'dateTo', 'maxPrice', 'shipClass', 'river', 'sort']) {
       const value = form.get(key);
       if (value) next.set(key, value);
     }
@@ -79,124 +80,126 @@ export default function CatalogPage() {
     return `${min}-${max}`;
   })();
 
+  const total = cruises.data?.total;
+
   return (
     <div className="page catalog-page">
-      <div className="container">
-        <div className="page-head">
-          <div>
-            <span className="eyebrow">Каталог</span>
-            <h1>Круизы по Волге и Оке</h1>
-            <p className="muted">
-              {cruises.data ? `Найдено ${cruises.data.total} круизов` : 'Подбираем подходящие рейсы'}
-            </p>
-          </div>
-          <div className="catalog-toolbar">
-            <button
-              type="button"
-              className="button button-secondary filters-toggle"
-              onClick={() => setFiltersOpen((value) => !value)}
-            >
-              <SlidersHorizontal size={17} /> Фильтры
-            </button>
-            <label className="sort-select">
-              Сортировка:
-              <select value={searchParams.get('sort') || 'date_asc'} onChange={changeSort}>
-                <option value="date_asc">по дате</option>
-                <option value="price_asc">сначала дешевле</option>
-                <option value="price_desc">сначала дороже</option>
-                <option value="duration_asc">по длительности</option>
-              </select>
-            </label>
-          </div>
-        </div>
+      <div className="shell">
+        <header className="page-head">
+          <span className="eyebrow">Выбор путешествия</span>
+          <h1>Куда поведёт река?</h1>
+          <p className="lead narrow">
+            Волга и Ока, знакомые города и новые берега. Цена включает каюту и обязательный
+            портовый сбор — без навязанных услуг.
+          </p>
+        </header>
 
         <div className="catalog-layout">
           <aside className={`filters-panel ${filtersOpen ? 'is-open' : ''}`}>
             <form key={queryString} onSubmit={applyFilters}>
-              <div className="filters-title">
-                <Filter size={18} /> Подбор круиза
+              <div className="filters-head">
+                <strong>Фильтры</strong>
+                <button type="button" className="link-reset" onClick={reset}>
+                  Сбросить
+                </button>
               </div>
 
-              <label className="field">
-                <span>Поиск по названию</span>
-                <input
-                  name="q"
-                  type="search"
-                  placeholder="Волга, Казань, теплоход…"
-                  defaultValue={searchParams.get('q') || ''}
-                />
+              <label className="fld">
+                <span>Дата с</span>
+                <input name="dateFrom" type="date" defaultValue={searchParams.get('dateFrom') || ''} />
+              </label>
+              <label className="fld">
+                <span>Дата по</span>
+                <input name="dateTo" type="date" defaultValue={searchParams.get('dateTo') || ''} />
               </label>
 
-              <div className="field-row">
-                <label className="field">
-                  <span>Дата с</span>
-                  <input name="dateFrom" type="date" defaultValue={searchParams.get('dateFrom') || ''} />
-                </label>
-                <label className="field">
-                  <span>Дата по</span>
-                  <input name="dateTo" type="date" defaultValue={searchParams.get('dateTo') || ''} />
-                </label>
-              </div>
-
-              <label className="field">
-                <span>Река</span>
-                <select name="river" defaultValue={searchParams.get('river') || ''}>
-                  <option value="">Любая</option>
-                  <option value="Волга">Волга</option>
-                  <option value="Ока">Ока</option>
+              <label className="fld">
+                <span>Бюджет на человека</span>
+                <select name="maxPrice" defaultValue={searchParams.get('maxPrice') || ''}>
+                  {PRICES.map(([value, label]) => (
+                    <option key={value || 'any'} value={value}>
+                      {label}
+                    </option>
+                  ))}
                 </select>
               </label>
 
-              <label className="field">
+              <label className="fld">
                 <span>Класс теплохода</span>
                 <select name="shipClass" defaultValue={searchParams.get('shipClass') || ''}>
-                  <option value="">Любой</option>
+                  <option value="">Все классы</option>
                   <option value="3*">3*</option>
                   <option value="4*">4*</option>
                   <option value="5*">5*</option>
                 </select>
               </label>
 
-              <label className="field">
-                <span>Бюджет</span>
-                <select name="maxPrice" defaultValue={searchParams.get('maxPrice') || ''}>
-                  {PRICES.map(([value, label]) => (
-                    <option key={value || 'any'} value={value}>{label}</option>
-                  ))}
+              <label className="fld">
+                <span>Регион</span>
+                <select name="river" defaultValue={searchParams.get('river') || ''}>
+                  <option value="">Волга и Ока</option>
+                  <option value="Волга">Волга</option>
+                  <option value="Ока">Ока</option>
                 </select>
               </label>
 
-              <label className="field">
+              <label className="fld">
                 <span>Длительность</span>
                 <select name="duration" defaultValue={durationValue}>
                   {DURATIONS.map(([value, label]) => (
-                    <option key={value || 'any'} value={value}>{label}</option>
+                    <option key={value || 'any'} value={value}>
+                      {label}
+                    </option>
                   ))}
                 </select>
               </label>
 
-              <button type="submit" className="button button-primary button-block">
-                <Search size={17} /> Показать
+              <button type="submit" className="btn btn-primary btn-block">
+                {total ? `Показать ${total} ${pluralRu(total, ['круиз', 'круиза', 'круизов'])}` : 'Показать круизы'}
               </button>
-              <button type="button" className="button button-ghost button-block" onClick={reset}>
-                <RotateCcw size={16} /> Сбросить
+
+              <p className="filters-note">
+                Бюджет — за место при двухместном размещении, с портовым сбором.
+              </p>
+
+              <button
+                type="button"
+                className="filters-toggle"
+                onClick={() => setFiltersOpen((value) => !value)}
+              >
+                {filtersOpen ? 'Свернуть фильтры' : 'Фильтры'}
               </button>
             </form>
           </aside>
 
           <section className="catalog-results">
+            <div className="results-head">
+              <span>
+                {cruises.data
+                  ? `Найдено ${cruises.data.total} ${pluralRu(cruises.data.total, ['круиз', 'круиза', 'круизов'])}`
+                  : 'Подбираем рейсы'}
+              </span>
+              <label className="sort-select">
+                <span>По дате отправления</span>
+                <select value={searchParams.get('sort') || 'date_asc'} onChange={changeSort}>
+                  <option value="date_asc">по дате</option>
+                  <option value="price_asc">сначала дешевле</option>
+                  <option value="price_desc">сначала дороже</option>
+                  <option value="duration_asc">по длительности</option>
+                </select>
+              </label>
+            </div>
+
             {cruises.isLoading && <Loading label="Ищем круизы…" />}
-            {cruises.isError && (
-              <ErrorBox error={cruises.error} onRetry={() => cruises.refetch()} />
-            )}
+            {cruises.isError && <ErrorBox error={cruises.error} onRetry={() => cruises.refetch()} />}
 
             {cruises.data && cruises.data.items.length === 0 && (
               <EmptyState
-                icon={<Search size={30} />}
+                icon={<RotateCcw size={26} />}
                 title="Ничего не нашлось"
                 text="Попробуйте изменить даты, бюджет или реку."
                 action={
-                  <button type="button" className="button button-secondary" onClick={reset}>
+                  <button type="button" className="btn btn-outline" onClick={reset}>
                     Сбросить фильтры
                   </button>
                 }
@@ -205,7 +208,7 @@ export default function CatalogPage() {
 
             {cruises.data && cruises.data.items.length > 0 && (
               <>
-                <div className="cards-grid cards-grid-2">
+                <div className="ccards">
                   {cruises.data.items.map((cruise) => (
                     <CruiseCard key={cruise.id} cruise={cruise} />
                   ))}
@@ -215,9 +218,23 @@ export default function CatalogPage() {
                   pages={cruises.data.pages}
                   onChange={changePage}
                 />
+                <p className="results-note">
+                  Вы видите все отправления по выбранным фильтрам. Питание, экскурсии и другие
+                  услуги можно добавить отдельно.
+                </p>
               </>
             )}
           </section>
+        </div>
+
+        <div className="band-cta">
+          <div>
+            <h2>Не знаете, с чего начать?</h2>
+            <p>Рассказываем о палубах, каютах и жизни на борту — без звонков.</p>
+          </div>
+          <Link to="/help" className="btn btn-outline">
+            Открыть помощь <span className="arrow">↗</span>
+          </Link>
         </div>
       </div>
     </div>

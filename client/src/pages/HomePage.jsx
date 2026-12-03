@@ -1,148 +1,157 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import {
-  ArrowRight,
-  CalendarDays,
-  CreditCard,
-  MapPin,
-  Search,
-  ShieldCheck,
-  Ship,
-  Ticket,
-  Waves
-} from 'lucide-react';
 import { api } from '../api/client.js';
 import CruiseCard from '../components/CruiseCard.jsx';
 import { ErrorBox, Loading } from '../components/Ui.jsx';
 
 const STEPS = [
   {
-    icon: <Search size={22} />,
-    title: 'Подберите круиз',
-    text: 'Фильтры по датам, реке, классу теплохода и бюджету.'
+    number: '01',
+    title: 'Найдите свою реку',
+    text: 'Сравните маршруты, даты и свободные каюты. От короткого путешествия до двух недель на воде.'
   },
   {
-    icon: <Ship size={22} />,
-    title: 'Выберите каюту',
-    text: 'Интерактивная схема палуб и дополнительные услуги.'
+    number: '02',
+    title: 'Соберите свой круиз',
+    text: 'Посмотрите палубу, выберите каюту. Добавьте питание, экскурсии и комфорт — по отдельности.'
   },
   {
-    icon: <CreditCard size={22} />,
-    title: 'Оплатите онлайн',
-    text: 'Прозрачная стоимость с детализацией до копейки.'
-  },
-  {
-    icon: <Ticket size={22} />,
-    title: 'Получите ваучер',
-    text: 'PDF-ваучер придёт на e-mail сразу после оплаты.'
+    number: '03',
+    title: 'Оплатите и отправляйтесь',
+    text: 'Войдите в аккаунт и оплатите онлайн. Электронный ваучер придёт на почту и сохранится в кабинете.'
   }
 ];
 
+const MONTHS = [
+  { value: '', label: 'Июнь 2027' },
+  { value: '2027-06', label: 'Июнь 2027' },
+  { value: '2027-07', label: 'Июль 2027' },
+  { value: '2027-08', label: 'Август 2027' },
+  { value: '2027-09', label: 'Сентябрь 2027' }
+];
+
+const DURATIONS = [
+  { value: '', label: '3–14 ночей' },
+  { value: '2-4', label: '2–4 ночи' },
+  { value: '5-7', label: '5–7 ночей' },
+  { value: '8-14', label: '8–14 ночей' }
+];
+
+function lastDay(year, month) {
+  return new Date(year, month, 0).getDate();
+}
+
 export default function HomePage() {
   const navigate = useNavigate();
-  const [dateFrom, setDateFrom] = useState('');
-  const [river, setRiver] = useState('');
+  const [month, setMonth] = useState('');
+  const [river, setRiver] = useState('Волга и Ока');
+  const [duration, setDuration] = useState('');
+  const [guests, setGuests] = useState('2 взрослых');
 
   const featured = useQuery({
     queryKey: ['cruises', 'featured'],
-    queryFn: () => api.publicGet('/cruises?limit=3&sort=price_asc')
+    queryFn: () => api.publicGet('/cruises?limit=3&sort=date_asc')
   });
 
   const submit = (event) => {
     event.preventDefault();
     const params = new URLSearchParams();
-    if (dateFrom) params.set('dateFrom', dateFrom);
-    if (river) params.set('river', river);
+    if (month) {
+      const [year, monthNumber] = month.split('-').map(Number);
+      params.set('dateFrom', `${year}-${String(monthNumber).padStart(2, '0')}-01`);
+      params.set(
+        'dateTo',
+        `${year}-${String(monthNumber).padStart(2, '0')}-${String(lastDay(year, monthNumber)).padStart(2, '0')}`
+      );
+    }
+    if (river === 'Волга' || river === 'Ока') params.set('river', river);
+    if (duration) {
+      const [min, max] = duration.split('-');
+      params.set('durationMin', min);
+      params.set('durationMax', max);
+    }
     navigate(`/cruises?${params.toString()}`);
   };
 
   return (
-    <>
-      <section className="hero">
-        <div className="hero-media" />
-        <div className="container hero-inner">
-          <div className="hero-content">
-            <span className="eyebrow">
-              <Waves size={16} /> Волга и Ока · навигация 2027
-            </span>
-            <h1>Речные круизы, в которые хочется вернуться</h1>
-            <p>
-              Подберите теплоход, каюту и экскурсии, оплатите онлайн и получите
-              электронный ваучер. Вся стоимость — прозрачно и без скрытых сборов.
-            </p>
-
-            <form className="hero-search" onSubmit={submit}>
-              <label>
-                <span><CalendarDays size={15} /> Дата отправления</span>
-                <input
-                  type="date"
-                  value={dateFrom}
-                  min={new Date().toISOString().slice(0, 10)}
-                  onChange={(event) => setDateFrom(event.target.value)}
-                />
-              </label>
-              <label>
-                <span><MapPin size={15} /> Река</span>
-                <select value={river} onChange={(event) => setRiver(event.target.value)}>
-                  <option value="">Любая</option>
-                  <option value="Волга">Волга</option>
-                  <option value="Ока">Ока</option>
-                </select>
-              </label>
-              <button type="submit" className="button button-primary">
-                <Search size={18} /> Найти круиз
-              </button>
-            </form>
-
-            <div className="hero-facts">
-              <span><strong>12</strong> круизов в расписании</span>
-              <span><strong>5</strong> теплоходов</span>
-              <span><strong>18</strong> городов на маршрутах</span>
+    <div className="home">
+      <section className="home-hero">
+        <div className="shell">
+          <div className="home-hero-top">
+            <span className="eyebrow">Волга и Ока · навигация 2027</span>
+            <div className="home-hero-heading">
+              <h1>
+                Большая река. Ваш собственный ритм.
+              </h1>
+              <p className="home-hero-lead">
+                Круизы на 3–14 ночей. Выберите каюту и только те услуги, которые нужны вам.
+                Всё остальное — течение реки.
+              </p>
             </div>
+          </div>
+
+          <div className="home-hero-media">
+            <img src="/images/hero-volga.jpg" alt="Теплоход на Волге" />
+          </div>
+
+          <form className="search-bar" onSubmit={submit}>
+            <label className="sb-field">
+              <span>Направление</span>
+              <select value={river} onChange={(event) => setRiver(event.target.value)}>
+                <option>Волга и Ока</option>
+                <option>Волга</option>
+                <option>Ока</option>
+              </select>
+            </label>
+            <label className="sb-field">
+              <span>Даты отправления</span>
+              <select value={month} onChange={(event) => setMonth(event.target.value)}>
+                {MONTHS.map((item) => (
+                  <option key={item.label} value={item.value}>
+                    {item.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="sb-field">
+              <span>Длительность</span>
+              <select value={duration} onChange={(event) => setDuration(event.target.value)}>
+                {DURATIONS.map((item) => (
+                  <option key={item.label} value={item.value}>
+                    {item.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="sb-field">
+              <span>Пассажиры</span>
+              <select value={guests} onChange={(event) => setGuests(event.target.value)}>
+                <option>1 взрослый</option>
+                <option>2 взрослых</option>
+                <option>2 взрослых и ребёнок</option>
+              </select>
+            </label>
+            <button type="submit" className="btn btn-primary sb-submit">
+              Найти круиз <span className="arrow">→</span>
+            </button>
+          </form>
+
+          <div className="home-notes">
+            <span>Полная цена до оплаты</span>
+            <span>Все услуги — по желанию</span>
+            <span>Бронирование онлайн, без звонков</span>
           </div>
         </div>
       </section>
 
       <section className="section">
-        <div className="container">
-          <div className="section-head">
-            <div>
-              <span className="eyebrow">Ближайшие рейсы</span>
-              <h2>Популярные круизы</h2>
-            </div>
-            <Link to="/cruises" className="text-link">
-              Все круизы <ArrowRight size={16} />
-            </Link>
-          </div>
-
-          {featured.isLoading && <Loading />}
-          {featured.isError && (
-            <ErrorBox error={featured.error} onRetry={() => featured.refetch()} />
-          )}
-          {featured.data && (
-            <div className="cards-grid">
-              {featured.data.items.map((cruise) => (
-                <CruiseCard key={cruise.id} cruise={cruise} />
-              ))}
-            </div>
-          )}
-        </div>
-      </section>
-
-      <section className="section section-tinted">
-        <div className="container">
-          <div className="section-head">
-            <div>
-              <span className="eyebrow">Как это работает</span>
-              <h2>От идеи до посадки на теплоход — четыре шага</h2>
-            </div>
-          </div>
-          <div className="steps-grid">
-            {STEPS.map((step, index) => (
-              <article key={step.title} className="step-card">
-                <span className="step-number">{index + 1}</span>
-                <span className="step-icon">{step.icon}</span>
+        <div className="shell">
+          <h2 className="display">От выбора до причала — самостоятельно</h2>
+          <div className="steps">
+            {STEPS.map((step) => (
+              <article key={step.number} className="step">
+                <span className="step-num">{step.number}</span>
                 <h3>{step.title}</h3>
                 <p>{step.text}</p>
               </article>
@@ -151,56 +160,48 @@ export default function HomePage() {
         </div>
       </section>
 
-      <section className="section">
-        <div className="container routes-section">
-          <div className="routes-copy">
-            <span className="eyebrow">Направления</span>
-            <h2>Волга и Ока — два характера путешествия</h2>
-            <p>
-              Широкие волжские просторы с Казанью и Астраханью или камерная Ока
-              с Коломной, Рязанью и Муромом. Выберите маршрут по настроению.
-            </p>
-            <ul className="check-list">
-              <li><ShieldCheck size={17} /> Проверенные теплоходы и экипажи</li>
-              <li><ShieldCheck size={17} /> Прозрачный расчёт стоимости</li>
-              <li><ShieldCheck size={17} /> Возврат и перенос по правилам перевозки</li>
-            </ul>
-            <Link to="/cruises" className="button button-primary">
-              Подобрать маршрут <ArrowRight size={17} />
-            </Link>
+      <section className="section section-tight">
+        <div className="shell">
+          <div className="sec-head">
+            <div>
+              <span className="eyebrow">Ближайшие рейсы</span>
+              <h2>Что уже в расписании</h2>
+            </div>
+            <div className="sec-head-action">
+              <Link to="/schedule" className="btn btn-outline btn-sm">
+                Всё расписание <span className="arrow">→</span>
+              </Link>
+            </div>
           </div>
-          <div className="river-cards">
-            <Link to="/cruises?river=Волга" className="river-card river-volga">
-              <div>
-                <span>Главная река России</span>
-                <h3>Волга</h3>
-                <p>Москва — Тверь — Углич — Ярославль — Казань — Астрахань</p>
-              </div>
-              <ArrowRight size={20} />
-            </Link>
-            <Link to="/cruises?river=Ока" className="river-card river-oka">
-              <div>
-                <span>Тихая и камерная</span>
-                <h3>Ока</h3>
-                <p>Москва — Коломна — Рязань — Муром — Нижний Новгород</p>
-              </div>
-              <ArrowRight size={20} />
-            </Link>
-          </div>
+
+          {featured.isLoading && <Loading />}
+          {featured.isError && <ErrorBox error={featured.error} onRetry={() => featured.refetch()} />}
+          {featured.data && (
+            <div className="ccards">
+              {featured.data.items.map((cruise) => (
+                <CruiseCard key={cruise.id} cruise={cruise} />
+              ))}
+            </div>
+          )}
         </div>
       </section>
 
-      <section className="cta-band">
-        <div className="container cta-inner">
-          <div>
-            <h2>Готовы к путешествию?</h2>
-            <p>Создайте учётную запись, чтобы бронировать каюты и следить за заказами.</p>
+      <section className="section">
+        <div className="shell">
+          <div className="charter-band">
+            <div>
+              <h2>Иногда вся река — только для вас</h2>
+              <p>
+                Свадьба, встреча команды или семейное событие. Арендуйте теплоход целиком
+                и задайте свой маршрут.
+              </p>
+            </div>
+            <Link to="/charter" className="btn btn-outline">
+              Аренда теплохода <span className="arrow">↗</span>
+            </Link>
           </div>
-          <Link to="/register" className="button button-light">
-            Зарегистрироваться <ArrowRight size={17} />
-          </Link>
         </div>
       </section>
-    </>
+    </div>
   );
 }
