@@ -1,0 +1,15 @@
+node_modules/
+dist/
+coverage/
+.env
+.env.*
+!.env.example
+server/uploads/*
+!server/uploads/.gitkeep
+server/var/mail/*
+!server/var/mail/.gitkeep
+*.log
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
