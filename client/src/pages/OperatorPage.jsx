@@ -470,7 +470,7 @@ function CruisesTab() {
                   <td><span className={`status status-${cruise.status === 'scheduled' ? 'success' : 'muted'}`}>{cruiseStatus(cruise.status)}</span></td>
                   <td>
                     <div className="table-actions">
-                      <button type="button" className="icon-button" title="�?зменить" onClick={() => { setEditing(cruise); setFormOpen(true); }}>
+                      <button type="button" className="icon-button" title="Изменить" onClick={() => { setEditing(cruise); setFormOpen(true); }}>
                         <Edit3 size={16} />
                       </button>
                       <button
@@ -1045,7 +1045,7 @@ function ServiceForm({ initial, onClose, onSaved }) {
           <select value={values.category} onChange={update('category')}>
             {Object.entries({
               excursion: 'Экскурсии', meal: 'Питание', transfer: 'Трансфер',
-              entertainment: 'Развлечения', spa: 'Спа', internet: '�?нтернет',
+              entertainment: 'Развлечения', spa: 'Спа', internet: 'Интернет',
               laundry: 'Прачечная', insurance: 'Страхование', other: 'Прочее'
             }).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
           </select>
@@ -1255,7 +1255,7 @@ function PromosTab() {
         <div className="table-wrap">
           <table className="data-table">
             <thead>
-              <tr><th>Код</th><th>Скидка</th><th>Период</th><th>�?спользовано</th><th>Статус</th><th /></tr>
+              <tr><th>Код</th><th>Скидка</th><th>Период</th><th>Использовано</th><th>Статус</th><th /></tr>
             </thead>
             <tbody>
               {promos.data.items.map((promo) => (
