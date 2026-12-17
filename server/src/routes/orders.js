@@ -646,3 +646,42 @@ ordersRouter.get(
     res.send(pdf);
   })
 );
+
+ordersRouter.post(
+  '/:id/voucher/send',
+  validate({ params: idParam }),
+  asyncHandler(async (req, res) => {
+    const loaded = await loadOrder(req.params.id);
+    if (!loaded) throw notFound('Заказ не найден');
+    if (!canAccess(req.user, loaded.order)) throw forbidden('Заказ принадлежит другому пользователю');
+    if (!loaded.order.voucher_number) throw badRequest('Ваучер ещё не сформирован');
+
+    const prepared = await voucherData(req.params.id);
+    const pdf = await buildVoucherPdf(prepared.data);
+    await sendVoucherEmail(
+      {
+        full_name: prepared.loaded.order.user_name,
+        email: prepared.loaded.order.user_email
+      },
+      {
+        ...(prepared.data.voucher || {}),
+        number: prepared.loaded.order.voucher_number,
+        order_id: req.params.id
+      },
+      pdf
+    );
+    await one(
+      `UPDATE vouchers SET status = 'sent', sent_at = now() WHERE order_id = $1`,
+      [req.params.id]
+    );
+    await audit({
+      userId: req.user.id,
+      action: 'voucher_sent',
+      entity: 'order',
+      entityId: req.params.id,
+      ip: req.ip
+    });
+
+    res.json({ message: 'Ваучер отправлен на почту' });
+  })
+);

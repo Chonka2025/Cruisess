@@ -129,6 +129,12 @@ Step 'GET /orders/:id/voucher (PDF)' {
   Remove-Item $tmp -Force
 }
 
+Step 'POST /orders/:id/voucher/send' {
+  $sent = Invoke-Api -Method POST -Path "/orders/$($state.orderId)/voucher/send" -Headers $state.headers
+  if ([string]::IsNullOrWhiteSpace($sent.message)) { throw 'empty response message' }
+  Write-Host "   message: $($sent.message.Length) chars"
+}
+
 Step 'GET /notifications' {
   $notifications = Invoke-Api -Path '/notifications' -Headers $state.headers
   if (-not $notifications.items) { throw 'no notifications' }

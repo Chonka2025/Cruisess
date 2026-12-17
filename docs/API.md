@@ -174,6 +174,7 @@ DELETE /api/profile
 | POST | `/orders/:id/cancel` | автор/оператор | отмена или возврат |
 | POST | `/orders/:id/pay` | пассажир | оплата |
 | GET | `/orders/:id/voucher` | автор/оператор | PDF-ваучер |
+| POST | `/orders/:id/voucher/send` | автор/оператор | повторная отправка PDF-ваучера на e-mail заказа |
 
 ### Расчёт и создание
 
@@ -233,7 +234,7 @@ POST /api/orders/3/pay
 - `pending` → `cancelled`;
 - `paid` → `refunded`, платёж помечается возвращённым.
 
-Ваучер доступен после оплаты: `GET /api/orders/:id/voucher` возвращает `application/pdf` с `Content-Disposition`.
+Ваучер доступен после оплаты: `GET /api/orders/:id/voucher` возвращает `application/pdf` с `Content-Disposition`. Маршрут `POST /api/orders/:id/voucher/send` повторно формирует PDF и отправляет его на e-mail владельца заказа, переводит ваучер в статус `sent` и записывает письмо в `server/var/mail/`; ответ — `{ "message": "Ваучер отправлен на почту" }`.
 
 ---
 
