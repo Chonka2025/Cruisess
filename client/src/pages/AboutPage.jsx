@@ -28,7 +28,7 @@ export default function AboutPage() {
           <h1>Ближе к реке.<br />Проще к путешествию.</h1>
           <div className="about-hero-copy">
             <p className="lead">
-              «Тихий ход» — речной оператор из Кирова. Мы создаём путешествия по Волге и Оке,
+              «Речные круизы» — речной оператор из Кирова. Мы создаём путешествия по Волге и Оке,
               которые можно выбрать и забронировать самостоятельно.
             </p>
             <p>
@@ -91,21 +91,21 @@ export default function AboutPage() {
               Напишите нам: расскажем о маршруте или поможем с документами, ответим письменно,
               без обратного звонка.
             </p>
-            <a href="mailto:help@tihiyhod.ru" className="link-arrow">
-              <Mail size={15} /> help@tihiyhod.ru
+            <a href="mailto:help@yandex.ru" className="link-arrow">
+              <Mail size={15} /> help@yandex.ru
             </a>
           </div>
           <div className="about-links">
-            <a href="mailto:help@tihiyhod.ru?subject=Сведения%20об%20операторе" className="about-link">
+            <a href="mailto:help@yandex.ru?subject=Сведения%20об%20операторе" className="about-link">
               Сведения об операторе <ArrowUpRight size={15} />
             </a>
-            <a href="mailto:help@tihiyhod.ru?subject=Договор%20и%20правила%20перевозки" className="about-link">
+            <a href="mailto:help@yandex.ru?subject=Договор%20и%20правила%20перевозки" className="about-link">
               Договор и правила перевозки <ArrowUpRight size={15} />
             </a>
-            <a href="mailto:help@tihiyhod.ru?subject=Политика%20обработки%20данных" className="about-link">
+            <a href="mailto:help@yandex.ru?subject=Политика%20обработки%20данных" className="about-link">
               Политика обработки данных <ArrowUpRight size={15} />
             </a>
-            <a href="mailto:help@tihiyhod.ru?subject=Оферта" className="about-link">
+            <a href="mailto:help@yandex.ru?subject=Оферта" className="about-link">
               Оферта <ArrowUpRight size={15} />
             </a>
           </div>

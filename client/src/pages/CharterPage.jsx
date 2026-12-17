@@ -101,7 +101,7 @@ export default function CharterPage() {
     ];
     if (wishes) lines.push('', `Пожелания: ${wishes}`);
     const subject = `Аренда теплохода · ${eventType} · ${dateFrom}`;
-    window.location.href = `mailto:help@tihiyhod.ru?subject=${encodeURIComponent(
+    window.location.href = `mailto:help@yandex.ru?subject=${encodeURIComponent(
       subject
     )}&body=${encodeURIComponent(lines.join('\n'))}`;
     setSent(true);
@@ -249,7 +249,7 @@ export default function CharterPage() {
             {sent && (
               <p className="form-success">
                 Мы открыли письмо в вашей почтовой программе. Если окно не появилось,
-                напишите на help@tihiyhod.ru — ответим в течение рабочего дня.
+                напишите на help@yandex.ru — ответим в течение рабочего дня.
               </p>
             )}
           </form>

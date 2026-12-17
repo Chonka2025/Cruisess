@@ -76,7 +76,7 @@ export default function HelpPage() {
     const lines = [`Вопрос: ${question}`];
     if (booking) lines.push(`Номер брони: ${booking}`);
     if (email) lines.push(`Почта для ответа: ${email}`);
-    window.location.href = `mailto:help@tihiyhod.ru?subject=${encodeURIComponent(
+    window.location.href = `mailto:help@yandex.ru?subject=${encodeURIComponent(
       'Вопрос в поддержку'
     )}&body=${encodeURIComponent(lines.join('\n'))}`;
     setSent(true);
@@ -148,7 +148,7 @@ export default function HelpPage() {
                 <h2>Не нашли ответ? Напишите нам</h2>
                 <p className="muted">Ответим на почту в течение рабочего дня, без звонка.</p>
               </div>
-              <a href="mailto:help@tihiyhod.ru" className="btn btn-outline">
+              <a href="mailto:help@yandex.ru" className="btn btn-outline">
                 Написать <span className="arrow">↗</span>
               </a>
             </section>
@@ -161,8 +161,8 @@ export default function HelpPage() {
                 Опишите вопрос — ответим на почту в течение рабочего дня. Поддержка работает
                 ежедневно с 09:00 до 19:00 по московскому времени.
               </p>
-              <a href="mailto:help@tihiyhod.ru" className="help-mail">
-                <Mail size={18} /> help@tihiyhod.ru
+              <a href="mailto:help@yandex.ru" className="help-mail">
+                <Mail size={18} /> help@yandex.ru
               </a>
 
               <label className="field">
@@ -181,7 +181,7 @@ export default function HelpPage() {
                 <input
                   value={booking}
                   onChange={(event) => setBooking(event.target.value)}
-                  placeholder="ТХ-270612-203"
+                  placeholder="РК-270612-203"
                 />
               </label>
 

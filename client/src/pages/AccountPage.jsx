@@ -99,7 +99,7 @@ function TravelCard({ order }) {
           <p className="travel-guests">{order.passengersCount} взрослых</p>
         </div>
         <span className="travel-number">
-          Бронь ТХ-{String(order.id).padStart(6, '0')}-{order.cabin.number}
+          Бронь РК-{String(order.id).padStart(6, '0')}-{order.cabin.number}
         </span>
       </div>
 

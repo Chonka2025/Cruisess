@@ -1307,8 +1307,8 @@ export default function OperatorPage() {
   return (
     <div className="op-shell">
       <aside className="op-side">
-        <Link to="/" className="op-brand" aria-label="Тихий ход — на сайт">
-          <span className="op-brand-name">Тихий ход</span>
+        <Link to="/" className="op-brand" aria-label="Речные круизы — на сайт">
+          <span className="op-brand-name">Речные круизы</span>
           <span className="op-brand-sub">Кабинет оператора</span>
         </Link>
 

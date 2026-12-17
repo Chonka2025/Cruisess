@@ -31,7 +31,7 @@ export default function AuthShell({
             <>
               <div className="auth-visual-top">
                 <WaveMark size={30} />
-                <span>Тихий ход</span>
+                <span>Речные круизы</span>
               </div>
 
               <div className="auth-visual-copy">
@@ -53,8 +53,8 @@ export default function AuthShell({
                 </ul>
               </div>
 
-              <a href="mailto:help@tihiyhod.ru" className="auth-visual-link">
-                Помощь: help@tihiyhod.ru <ArrowUpRight size={14} />
+              <a href="mailto:help@yandex.ru" className="auth-visual-link">
+                Помощь: help@yandex.ru <ArrowUpRight size={14} />
               </a>
             </>
           )}

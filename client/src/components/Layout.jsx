@@ -36,12 +36,12 @@ export function WaveMark({ size = 34 }) {
 
 function Logo({ compact = false }) {
   return (
-    <Link to="/" className="brand" aria-label="Тихий ход — на главную">
+    <Link to="/" className="brand" aria-label="Речные круизы — на главную">
       <span className="brand-mark">
         <WaveMark size={compact ? 30 : 36} />
       </span>
       <span className="brand-text">
-        <span className="brand-name">Тихий ход</span>
+        <span className="brand-name">Речные круизы</span>
         <span className="brand-sub">Речные путешествия · Киров</span>
       </span>
     </Link>
@@ -152,20 +152,20 @@ function Footer() {
       <div className="shell">
         <div className="footer-top">
           <div className="footer-brand">
-            <span className="footer-name">Тихий ход</span>
+            <span className="footer-name">Речные круизы</span>
             <p>Из Кирова — к большим рекам России.</p>
           </div>
           <Link to="/charter" className="footer-link">
             Аренда теплохода <ArrowUpRight size={14} />
           </Link>
-          <a href="mailto:help@tihiyhod.ru" className="footer-link">
+          <a href="mailto:help@yandex.ru" className="footer-link">
             Написать в поддержку <ArrowUpRight size={14} />
           </a>
-          <span className="footer-contact">Киров · help@tihiyhod.ru</span>
+          <span className="footer-contact">Киров · help@yandex.ru</span>
         </div>
 
         <div className="footer-bottom">
-          <span>© {new Date().getFullYear()} «Тихий ход»</span>
+          <span>© {new Date().getFullYear()} «Речные круизы»</span>
           <div className="footer-legal">
             <span>Оферта</span>
             <span>Конфиденциальность</span>
